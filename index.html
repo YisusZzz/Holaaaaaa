@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pokémon Mail</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0d0710;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ── AURORA / NEBULA BACKGROUND ── */
+        .aurora {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            animation: auroraFloat var(--dur) ease-in-out infinite alternate;
+            will-change: transform, opacity;
+        }
+
+        @keyframes auroraFloat {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: var(--op-lo);
+            }
+
+            33% {
+                transform: translate(var(--tx1), var(--ty1)) scale(1.1);
+                opacity: var(--op-hi);
+            }
+
+            66% {
+                transform: translate(var(--tx2), var(--ty2)) scale(0.9);
+                opacity: var(--op-lo);
+            }
+
+            100% {
+                transform: translate(0, 0) scale(1.05);
+                opacity: var(--op-hi);
+            }
+        }
+
+        /* Noise grain overlay */
+        .grain {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 180px;
+            animation: grainShift 0.4s steps(1) infinite;
+        }
+
+        @keyframes grainShift {
+            0% {
+                background-position: 0 0;
+            }
+
+            25% {
+                background-position: -30px 10px;
+            }
+
+            50% {
+                background-position: 10px -20px;
+            }
+
+            75% {
+                background-position: -10px 30px;
+            }
+        }
+
+        /* Radial vignette */
+        .vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, rgba(5, 2, 8, 0.85) 100%);
+        }
+
+        /* ── STARS ── */
+        .stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .star {
+            position: absolute;
+            border-radius: 50%;
+            animation: twinkle var(--d) infinite alternate;
+        }
+
+        /* Shooting star */
+        .shooting-star {
+            position: absolute;
+            z-index: 4;
+            height: 1px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff, rgba(255, 255, 255, 0));
+            animation: shoot var(--dur) linear var(--delay) infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shoot {
+            0% {
+                transform: translateX(-200px) translateY(0) rotate(var(--angle));
+                opacity: 0;
+                width: 0;
+            }
+
+            5% {
+                opacity: 1;
+                width: 120px;
+            }
+
+            30% {
+                opacity: 0;
+                width: 60px;
+            }
+
+            100% {
+                transform: translateX(120vw) translateY(60px) rotate(var(--angle));
+                opacity: 0;
+                width: 0;
+            }
+        }
+
+        @keyframes twinkle {
+            from {
+                opacity: 0.05;
+                transform: scale(0.6);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1.4);
+            }
+        }
+
+        /* ── FALLING POKÉBALLS ── */
+        .pokeball-bg {
+            position: fixed;
+            top: -120px;
+            opacity: 0.07;
+            pointer-events: auto;
+            cursor: pointer;
+            animation: fallDown var(--dur) linear var(--delay) infinite;
+            transition: opacity 0.3s, filter 0.3s, transform 0.3s;
+            z-index: 5;
+        }
+
+        .pokeball-bg:hover {
+            opacity: 1;
+            filter: drop-shadow(0 0 18px #f4a7c0) drop-shadow(0 0 6px #e88aaa);
+        }
+
+        @keyframes fallDown {
+            0% {
+                transform: translateY(-130px) rotate(0deg);
+            }
+
+            100% {
+                transform: translateY(115vh) rotate(720deg);
+            }
+        }
+
+        /* ── PARTICLE SPARKLES ── */
+        .sparkle-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .sparkle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 200, 220, 1) 0%, rgba(228, 130, 160, 0.4) 60%, transparent 100%);
+            animation: sparklePulse var(--sd) ease-in-out infinite alternate;
+        }
+
+        @keyframes sparklePulse {
+            from {
+                opacity: 0;
+                transform: scale(0.3) translateY(0);
+            }
+
+            50% {
+                opacity: 0.9;
+            }
+
+            to {
+                opacity: 0;
+                transform: scale(1) translateY(-18px);
+            }
+        }
+
+        /* ── ENVELOPE WRAP ── */
+        .envelope-wrap {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* ── ENVELOPE ── */
+        .envelope {
+            position: relative;
+            width: 360px;
+            height: 240px;
+            cursor: pointer;
+            pointer-events: auto;
+            animation: envPop 1s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+            filter: drop-shadow(0 0 32px rgba(228, 130, 160, 0.18));
+            transition: filter 0.4s;
+        }
+
+        .envelope:not(.opened):hover {
+            filter: drop-shadow(0 0 48px rgba(228, 130, 160, 0.38));
+        }
+
+        @keyframes envPop {
+            from {
+                opacity: 0;
+                transform: scale(0.5) translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .envelope:not(.opened):hover .env-body {
+            transform: translateY(-5px);
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(244, 167, 192, 0.3), 0 0 50px rgba(244, 167, 192, 0.07);
+        }
+
+        .envelope:not(.opened):hover .env-hint {
+            opacity: 0.9 !important;
+        }
+
+        /* Body */
+        .env-body {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #fceef3 60%, #f8e0ec);
+            border: 1px solid rgba(215, 155, 175, 0.35);
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            overflow: hidden;
+        }
+
+        /* subtle shimmer on body */
+        .env-body::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.25) 50%, transparent 70%);
+            background-size: 200% 200%;
+            animation: shimmer 4s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        /* V fold shadows */
+        .env-fold-l,
+        .env-fold-r {
+            position: absolute;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .env-fold-l {
+            left: 0;
+            border-width: 120px 0 0 180px;
+            border-color: transparent transparent transparent rgba(195, 135, 155, 0.1);
+            border-radius: 0 0 0 14px;
+        }
+
+        .env-fold-r {
+            right: 0;
+            border-width: 120px 180px 0 0;
+            border-color: transparent rgba(195, 135, 155, 0.1) transparent transparent;
+            border-radius: 0 0 14px 0;
+        }
+
+        /* Seal */
+        .env-seal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 54px;
+            height: 54px;
+            z-index: 3;
+            animation: sealGlow 2.5s ease-in-out infinite;
+            transition: transform 0.3s;
+        }
+
+        .envelope:not(.opened):hover .env-seal {
+            transform: translate(-50%, -50%) scale(1.12);
+        }
+
+        @keyframes sealGlow {
+
+            0%,
+            100% {
+                filter: drop-shadow(0 2px 8px rgba(228, 130, 160, 0.35));
+            }
+
+            50% {
+                filter: drop-shadow(0 3px 22px rgba(228, 130, 160, 0.9));
+            }
+        }
+
+        /* Flap */
+        .env-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            transform-origin: top center;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .env-flap-shape {
+            position: absolute;
+            top: 0;
+            left: -1px;
+            right: -1px;
+            height: 0;
+            border-left: 181px solid transparent;
+            border-right: 181px solid transparent;
+            border-top: 135px solid #f8e6ef;
+        }
+
+        .env-flap-shape::before {
+            content: '';
+            position: absolute;
+            top: -136px;
+            left: -182px;
+            width: 0;
+            height: 0;
+            border-left: 182px solid transparent;
+            border-right: 182px solid transparent;
+            border-top: 137px solid rgba(210, 145, 168, 0.3);
+            z-index: -1;
+        }
+
+        .envelope.opened .env-flap {
+            transform: rotateX(180deg);
+        }
+
+        /* Hint */
+        .env-hint {
+            position: absolute;
+            bottom: -38px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 12px;
+            font-weight: 300;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: rgba(215, 155, 180, 0.5);
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+            animation: hintPulse 2.5s infinite ease-in-out;
+        }
+
+        .envelope.opened .env-hint {
+            opacity: 0 !important;
+            animation: none;
+        }
+
+        @keyframes hintPulse {
+
+            0%,
+            100% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 0.75;
+            }
+        }
+
+        /* ── POPUP ── */
+        .popup {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .popup-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 4, 12, 0.6);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            opacity: 0;
+            transition: opacity 0.45s ease;
+        }
+
+        .popup.show .popup-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .popup-box {
+            position: relative;
+            z-index: 2;
+            width: min(480px, 92vw);
+            max-height: 85vh;
+            border-radius: 20px;
+            background: linear-gradient(155deg, #fdf0f6, #fcebf2 60%, #f9e4ef);
+            border: 1px solid rgba(210, 150, 170, 0.25);
+            box-shadow:
+                0 0 0 1px rgba(255, 255, 255, 0.5) inset,
+                0 50px 100px rgba(0, 0, 0, 0.6),
+                0 0 60px rgba(228, 130, 160, 0.12);
+            transform: scale(0.5) translateY(40px);
+            opacity: 0;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+            pointer-events: none;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .popup.show .popup-box {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* decorative top gradient line */
+        .popup-line {
+            height: 3px;
+            flex-shrink: 0;
+            background: linear-gradient(90deg, transparent, #e882a0 25%, #d4a0b8 50%, #e882a0 75%, transparent);
+        }
+
+        .popup-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 22px 14px;
+            flex-shrink: 0;
+            border-bottom: 1px solid rgba(210, 150, 170, 0.15);
+        }
+
+        .popup-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .popup-icon {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+
+        .popup-header span {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 11.5px;
+            font-weight: 300;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: rgba(170, 100, 130, 0.75);
+        }
+
+        .popup-close {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: transparent;
+            border: 1px solid rgba(210, 150, 170, 0.3);
+            color: rgba(170, 100, 130, 0.7);
+            font-size: 11px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, transform 0.3s, border-color 0.2s;
+        }
+
+        .popup-close:hover {
+            background: rgba(228, 130, 160, 0.18);
+            border-color: rgba(228, 130, 160, 0.55);
+            transform: rotate(90deg);
+        }
+
+        .popup-content {
+            padding: 32px 30px 30px;
+            overflow-y: auto;
+            flex: 1;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 16px;
+            font-weight: 300;
+            line-height: 1.75;
+            color: rgba(110, 60, 85, 0.85);
+        }
+
+        .popup-content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .popup-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .popup-content::-webkit-scrollbar-thumb {
+            background: rgba(210, 150, 170, 0.3);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Aurora blobs -->
+    <div class="aurora" id="aurora"></div>
+    <div class="grain"></div>
+    <div class="vignette"></div>
+
+    <div class="stars" id="stars"></div>
+    <div class="sparkle-layer" id="sparkles"></div>
+    <div id="floatingBalls"></div>
+
+    <div class="envelope-wrap">
+        <div class="envelope" id="envelope" onclick="openEnvelope()">
+            <div class="env-body"></div>
+            <div class="env-fold-l"></div>
+            <div class="env-fold-r"></div>
+            <div class="env-seal">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="46" fill="#fceef3" stroke="rgba(210,145,168,0.4)" stroke-width="1.5" />
+                    <path d="M4 50 A46 46 0 0 1 96 50" fill="rgba(228,130,160,0.8)" />
+                    <path d="M4 50 A46 46 0 0 0 96 50" fill="rgba(252,238,243,0.95)" />
+                    <line x1="4" y1="50" x2="96" y2="50" stroke="rgba(205,140,165,0.5)" stroke-width="2" />
+                    <circle cx="50" cy="50" r="12" fill="white" stroke="rgba(205,140,165,0.45)" stroke-width="1.5" />
+                    <circle cx="50" cy="50" r="5.5" fill="rgba(228,130,160,0.85)" />
+                    <circle cx="45" cy="45" r="3" fill="rgba(255,255,255,0.6)" />
+                </svg>
+            </div>
+            <div class="env-flap">
+                <div class="env-flap-shape"></div>
+            </div>
+            <div class="env-hint">abrir</div>
+        </div>
+    </div>
+
+    <!-- ── POPUP ── -->
+    <div class="popup" id="popup">
+        <div class="popup-overlay" onclick="closePopup()"></div>
+        <div class="popup-box">
+            <div class="popup-line"></div>
+            <div class="popup-header">
+                <div class="popup-title-group">
+                    <svg class="popup-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(210,145,168,0.5)" stroke-width="2" />
+                        <path d="M4 50 A46 46 0 0 1 96 50" fill="rgba(228,130,160,0.7)" />
+                        <path d="M4 50 A46 46 0 0 0 96 50" fill="rgba(252,238,243,0.9)" />
+                        <line x1="4" y1="50" x2="96" y2="50" stroke="rgba(205,140,165,0.5)" stroke-width="2" />
+                        <circle cx="50" cy="50" r="10" fill="white" stroke="rgba(205,140,165,0.45)"
+                            stroke-width="1.5" />
+                        <circle cx="50" cy="50" r="4.5" fill="rgba(228,130,160,0.85)" />
+                    </svg>
+                    <span>Mensaje</span>
+                </div>
+                <button class="popup-close" onclick="closePopup()">✕</button>
+            </div>
+            <div class="popup-content" id="popupContent">
+                te quiero mucho
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── AURORA BLOBS ──
+        const auroraEl = document.getElementById('aurora');
+        const auroraData = [
+            { w: 700, h: 500, top: '5%', left: '10%', color: 'rgba(180,60,120,VAL)', dur: 18, tx1: '-40px', ty1: '30px', tx2: '50px', ty2: '-20px', oLo: 0.18, oHi: 0.30 },
+            { w: 600, h: 600, top: '50%', left: '60%', color: 'rgba(130,40,160,VAL)', dur: 22, tx1: '30px', ty1: '-50px', tx2: '-30px', ty2: '40px', oLo: 0.15, oHi: 0.26 },
+            { w: 500, h: 400, top: '20%', left: '50%', color: 'rgba(220,90,150,VAL)', dur: 15, tx1: '-20px', ty1: '40px', tx2: '40px', ty2: '-30px', oLo: 0.10, oHi: 0.20 },
+            { w: 800, h: 400, top: '70%', left: '5%', color: 'rgba(100,20,140,VAL)', dur: 25, tx1: '60px', ty1: '-30px', tx2: '-40px', ty2: '20px', oLo: 0.14, oHi: 0.24 },
+            { w: 400, h: 400, top: '10%', left: '75%', color: 'rgba(240,110,160,VAL)', dur: 20, tx1: '-50px', ty1: '20px', tx2: '30px', ty2: '-40px', oLo: 0.10, oHi: 0.18 },
+        ];
+        auroraData.forEach((b, i) => {
+            const div = document.createElement('div');
+            div.classList.add('aurora-blob');
+            div.style.cssText = `
+        width:${b.w}px; height:${b.h}px;
+        top:${b.top}; left:${b.left};
+        background: radial-gradient(ellipse at center, ${b.color.replace('VAL', '0.55')} 0%, ${b.color.replace('VAL', '0')} 70%);
+        --dur:${b.dur}s;
+        --tx1:${b.tx1}; --ty1:${b.ty1};
+        --tx2:${b.tx2}; --ty2:${b.ty2};
+        --op-lo:${b.oLo}; --op-hi:${b.oHi};
+        animation-delay: -${i * 3}s;
+      `;
+            auroraEl.appendChild(div);
+        });
+
+        // ── STARS ──
+        const starsEl = document.getElementById('stars');
+        const starColors = ['255,255,255', '255,210,225', '240,185,205', '220,160,200'];
+        for (let i = 0; i < 200; i++) {
+            const s = document.createElement('div');
+            s.classList.add('star');
+            const size = Math.random() * 2.2 + 0.3;
+            const col = starColors[Math.floor(Math.random() * starColors.length)];
+            s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random() * 100}%;left:${Math.random() * 100}%;background:rgb(${col});--d:${(Math.random() * 4 + 1).toFixed(1)}s;animation-delay:${(Math.random() * 6).toFixed(1)}s;`;
+            starsEl.appendChild(s);
+        }
+
+        // ── SHOOTING STARS ──
+        for (let i = 0; i < 6; i++) {
+            const ss = document.createElement('div');
+            ss.classList.add('shooting-star');
+            ss.style.cssText = `top:${Math.random() * 60}%;left:${Math.random() * 30}%;--angle:${-10 + Math.random() * 10}deg;--dur:${(Math.random() * 6 + 8).toFixed(1)}s;--delay:-${(Math.random() * 14).toFixed(1)}s;`;
+            starsEl.appendChild(ss);
+        }
+
+        // ── SPARKLE PARTICLES ──
+        const sparkleEl = document.getElementById('sparkles');
+        for (let i = 0; i < 30; i++) {
+            const sp = document.createElement('div');
+            sp.classList.add('sparkle');
+            const sz = Math.random() * 4 + 2;
+            sp.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random() * 100}%;left:${Math.random() * 100}%;--sd:${(Math.random() * 4 + 2).toFixed(1)}s;animation-delay:${(Math.random() * 6).toFixed(1)}s;`;
+            sparkleEl.appendChild(sp);
+        }
+
+        // ── POKÉBALLS ──
+        const fbEl = document.getElementById('floatingBalls');
+        const svg = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="48" fill="#f0f0f0" stroke="#222" stroke-width="2"/>
+      <path d="M2 50 A48 48 0 0 1 98 50" fill="#e63232"/>
+      <line x1="2" y1="50" x2="98" y2="50" stroke="#222" stroke-width="3"/>
+      <circle cx="50" cy="50" r="13" fill="white" stroke="#222" stroke-width="3"/>
+      <circle cx="50" cy="50" r="6" fill="#f5f5f5" stroke="#222" stroke-width="2"/>
+    </svg>`;
+        for (let i = 0; i < 14; i++) {
+            const d = document.createElement('div');
+            d.classList.add('pokeball-bg');
+            d.innerHTML = svg;
+            const size = Math.random() * 55 + 35;
+            d.style.cssText = `left:${Math.random() * 94}%;width:${size}px;height:${size}px;--dur:${(Math.random() * 7 + 7).toFixed(1)}s;--delay:-${(Math.random() * 18).toFixed(1)}s;`;
+            fbEl.appendChild(d);
+        }
+
+        // ── ENVELOPE / POPUP ──
+        function openEnvelope() {
+            const env = document.getElementById('envelope');
+            if (env.classList.contains('opened')) return;
+            env.classList.add('opened');
+            setTimeout(() => document.getElementById('popup').classList.add('show'), 600);
+        }
+        function closePopup() {
+            document.getElementById('popup').classList.remove('show');
+            setTimeout(() => document.getElementById('envelope').classList.remove('opened'), 450);
+        }
+    </script>
+</body>
+
+</html>
